@@ -1,0 +1,12 @@
+[project]
+name = "shp2geojson"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "PySide6>=6.6.0",
+    "geopandas>=0.14.0",
+    "shapely>=2.0.0",
+    "fiona>=1.9.0",
+]
