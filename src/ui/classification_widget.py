@@ -7,7 +7,7 @@ from PySide6.QtWidgets import (
     QComboBox, QPushButton, QTableWidget, QTableWidgetItem,
     QHeaderView, QCheckBox, QLineEdit, QProgressBar, QMessageBox
 )
-from PySide6.QtCore import Signal
+from PySide6.QtCore import Signal, Qt
 
 
 class ClassificationWidget(QWidget):
@@ -58,6 +58,37 @@ class ClassificationWidget(QWidget):
         classify_control_layout.addWidget(self.classify_btn)
         
         classification_layout.addLayout(classify_control_layout)
+        
+        # 属性选择区域
+        attributes_group = QGroupBox("导出属性选择")
+        attributes_layout = QVBoxLayout()
+        attributes_group.setLayout(attributes_layout)
+        
+        # 属性选择说明
+        attributes_layout.addWidget(QLabel("选择导出时要包含的属性字段:"))
+        
+        # 属性选择表格
+        self.attributes_table = QTableWidget()
+        self.attributes_table.setColumnCount(2)
+        self.attributes_table.setHorizontalHeaderLabels(["属性名", "包含"])
+        self.attributes_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
+        self.attributes_table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeToContents)
+        self.attributes_table.setAlternatingRowColors(True)
+        self.attributes_table.setMaximumHeight(150)
+        attributes_layout.addWidget(self.attributes_table)
+        
+        # 全选/取消全选按钮
+        select_buttons_layout = QHBoxLayout()
+        self.select_all_btn = QPushButton("全选")
+        self.select_all_btn.clicked.connect(self._select_all_attributes)
+        select_buttons_layout.addWidget(self.select_all_btn)
+        
+        self.deselect_all_btn = QPushButton("取消全选")
+        self.deselect_all_btn.clicked.connect(self._deselect_all_attributes)
+        select_buttons_layout.addWidget(self.deselect_all_btn)
+        
+        attributes_layout.addLayout(select_buttons_layout)
+        classification_layout.addWidget(attributes_group)
         
         # 归类结果显示
         self.classification_results_table = QTableWidget()
@@ -195,6 +226,56 @@ class ClassificationWidget(QWidget):
         """清空所有内容"""
         self.classification_field_combo.clear()
         self.classification_results_table.setRowCount(0)
+        self.attributes_table.setRowCount(0)
         self.output_line_edit.clear()
         self.classify_btn.setEnabled(False)
         self.export_btn.setEnabled(False)
+    
+    def _select_all_attributes(self):
+        """全选所有属性"""
+        for row in range(self.attributes_table.rowCount()):
+            checkbox_item = self.attributes_table.item(row, 1)
+            if checkbox_item and hasattr(checkbox_item, 'setCheckState'):
+                checkbox_item.setCheckState(Qt.Checked)
+    
+    def _deselect_all_attributes(self):
+        """取消全选所有属性"""
+        for row in range(self.attributes_table.rowCount()):
+            checkbox_item = self.attributes_table.item(row, 1)
+            if checkbox_item and hasattr(checkbox_item, 'setCheckState'):
+                checkbox_item.setCheckState(Qt.Unchecked)
+    
+    def get_selected_attributes(self) -> List[str]:
+        """获取选中的属性列表
+        
+        Returns:
+            选中的属性名列表
+        """
+        selected_attributes = []
+        for row in range(self.attributes_table.rowCount()):
+            checkbox_item = self.attributes_table.item(row, 1)
+            if (checkbox_item and hasattr(checkbox_item, 'setCheckState') and 
+                checkbox_item.checkState() == Qt.Checked):
+                name_item = self.attributes_table.item(row, 0)
+                if name_item:
+                    selected_attributes.append(name_item.text())
+        return selected_attributes
+    
+    def update_attributes_table(self, fields: List[str]):
+        """更新属性选择表格
+        
+        Args:
+            fields: 字段名列表
+        """
+        self.attributes_table.setRowCount(len(fields))
+        for i, field in enumerate(fields):
+            # 属性名
+            name_item = QTableWidgetItem(field)
+            name_item.setFlags(name_item.flags() & ~Qt.ItemIsEditable)
+            self.attributes_table.setItem(i, 0, name_item)
+            
+            # 复选框
+            checkbox_item = QTableWidgetItem()
+            checkbox_item.setFlags(Qt.ItemIsUserCheckable | Qt.ItemIsEnabled)
+            checkbox_item.setCheckState(Qt.Checked)  # 默认全选
+            self.attributes_table.setItem(i, 1, checkbox_item)
